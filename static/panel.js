@@ -876,8 +876,9 @@ function modal(title, description, styles = {}) {
     }
 }
 // Util functions
-
-const ws = new WebSocket("ws://localhost:8999/ws")
+const wsProtocol = window.location.protocol === "https:" ? "wss" : "ws";
+const wsHost = window.location.host;
+const ws = new WebSocket(`${wsProtocol}://${wsHost}/ws`);
 
 ws.onmessage = (message) => {
     loadSettings(message.data)
