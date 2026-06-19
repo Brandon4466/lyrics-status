@@ -10,14 +10,19 @@ const ws_1 = require("ws");
 const node_path_1 = require("node:path");
 const Settings_1 = require("../Settings");
 const SpotifyService_1 = require("../SpotifyService");
-function startServer() {
+function startServer(playbackStateUpdater) {
     const app = (0, express_1.default)();
     const httpServer = (0, node_http_1.createServer)(app);
     const wss = new ws_1.WebSocketServer({
         server: httpServer,
         path: "/ws"
     });
+    app.use(express_1.default.json());
     app.use("/", express_1.default.static((0, node_path_1.join)(__dirname, "../../static")));
+    app.post("/api/now-playing", (req, res) => {
+        playbackStateUpdater.updateFromExternal(req.body);
+        res.sendStatus(200);
+    });
     app.get("/", (req, res) => {
         res.sendFile((0, node_path_1.join)(__dirname, "../../static/index.html"));
     });
@@ -30,14 +35,14 @@ function startServer() {
             Settings_1.Settings.credentials.refreshToken = refreshToken;
             Settings_1.Settings.save();
         }
-                else {
-                        if (!req.query.code)
-                                return res.sendStatus(401);
-                        const code = req.query.code;
-                        Settings_1.Settings.credentials.code = code;
-                        SpotifyService_1.SpotifyService.exchange().then(() => Settings_1.Settings.save());
-                }
-                res.send(`<!DOCTYPE html>
+        else {
+            if (!req.query.code)
+                return res.sendStatus(401);
+            const code = req.query.code;
+            Settings_1.Settings.credentials.code = code;
+            SpotifyService_1.SpotifyService.exchange().then(() => Settings_1.Settings.save());
+        }
+        res.send(`<!DOCTYPE html>
 <html lang="en">
     <head>
         <meta charset="UTF-8" />

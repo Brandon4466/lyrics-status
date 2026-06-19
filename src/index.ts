@@ -1,5 +1,5 @@
 import { LyricsFetcher } from "./LyricsFetcher"
-import { SpotifySource} from "./Sources/SpotifySource"
+import { SpotifySource } from "./Sources/SpotifySource"
 import { NetEaseMusicSource } from "./Sources/NetEaseMusicSource"
 import { LrcLibSource } from "./Sources/LrcLibSource"
 import { QQMusicSource } from "./Sources/QQMusicSource"
@@ -51,12 +51,9 @@ function init(): void {
 
     const statusChanger = new StatusChanger(playbackState)
 
-    setInterval(() => {
-        playbackStateUpdater.update()
-
-        //console.log(playbackState)
-        //console.log(statusChanger, playbackStateUpdater, SpotifyAccessToken)
-    }, 5000)
+    // setInterval(() => {
+    //     playbackStateUpdater.updateFromExternal({}) // No-op, just to keep the object alive if needed, or we can just remove this interval entirely.
+    // }, 5000)
 
     let now = Date.now()
     setInterval(() => {
@@ -78,7 +75,7 @@ function init(): void {
         now = Date.now()
     }, 1000 / 60)
 
-    startServer()
+    startServer(playbackStateUpdater)
 }
 
 process.on("uncaughtException", (e) => {

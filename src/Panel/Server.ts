@@ -5,7 +5,9 @@ import { join } from "node:path"
 import { Settings } from "../Settings"
 import { SpotifyService } from "../SpotifyService"
 
-export function startServer(): void {
+import { PlaybackStateUpdater } from "../PlaybackStateUpdater"
+
+export function startServer(playbackStateUpdater: PlaybackStateUpdater): void {
     const app = express()
     const httpServer = createServer(app)
     const wss = new WebSocketServer({
@@ -13,7 +15,13 @@ export function startServer(): void {
         path: "/ws"
     })
 
+    app.use(express.json())
     app.use("/", express.static(join(__dirname, "../../static")))
+
+    app.post("/api/now-playing", (req, res) => {
+        playbackStateUpdater.updateFromExternal(req.body)
+        res.sendStatus(200)
+    })
 
     app.get("/", (req, res) => {
         res.sendFile(join(__dirname, "../../static/index.html"))

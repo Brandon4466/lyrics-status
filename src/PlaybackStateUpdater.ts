@@ -32,46 +32,33 @@ export class PlaybackStateUpdater {
         this.lyricsFetcher = lyricsFetcher
     }
 
-    public async update(): Promise<void> {
-        const roundTripTimeStart = Date.now()
-        const request = await fetch("https://api.spotify.com/v1/me/player", {
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + SpotifyService.token
-            }
-        })
+    public async updateFromExternal(data: any): Promise<void> {
+        const playbackState = this.playbackState
 
-        if (request.status === 401 || request.status === 400) {
-            if (Settings.credentials.useExternalAuthServer) {
-                SpotifyService.token = await ExternalAuthServerAPI.getToken() || ""
-            } else {
-                return await SpotifyService.refresh()
-            }
+        playbackState.isPlaying = true // Assuming if we get data, it is playing
+        
+        // Data mapping
+        const title = data.title || "Unknown Title"
+        const artist = data.artist || "Unknown Artist"
+        const position = data.position || 0
+        const duration = data.duration || 0
+
+        playbackState.songProgress = position * 1000
+        playbackState.songDuration = duration * 1000
+
+        if (playbackState.songName !== title || playbackState.songAuthor !== artist) {
+            playbackState.songName = title
+            playbackState.songAuthor = artist
+
+            playbackState.songId = title + artist // Simple ID generation
+            
+            playbackState.lyrics = await this.lyricsFetcher.fetchLyrics(playbackState.songName, playbackState.songAuthor)
+            playbackState.currentLine = null
+            playbackState.hasLyrics = !!playbackState.lyrics;
         }
-        if (request.status === 200) {
-            const json = await request.json() as PlaybackResponse
-            const playbackState = this.playbackState
 
-            playbackState.songProgress = json.progress_ms + (Date.now() - roundTripTimeStart)
-            playbackState.isPlaying = json.is_playing
-
-            if (playbackState.songId !== (json.item && json.item.id)) {
-                playbackState.songName = json.item.name.replace(/ \(.+\)/, "")
-                playbackState.songAuthor = json.item.artists[0].name
-
-                playbackState.oldSongId = playbackState.songId
-                playbackState.songId = json.item.id
-
-                playbackState.songDuration = json.item.duration_ms
-
-                playbackState.lyrics = await this.lyricsFetcher.fetchLyrics(playbackState.songName, playbackState.songAuthor)
-                playbackState.currentLine = null
-                playbackState.hasLyrics = !!playbackState.lyrics;
-            }
-            if (this.lyricsFetcher.lastFetchedFor !== (playbackState.songName + playbackState.songAuthor)) {
-                // If song switches, and we didn't get lyrics of previous song yet, wrong lyrics may set. Check for wrong lyrics and set correct lyrics
-                playbackState.lyrics = await this.lyricsFetcher.fetchLyrics(playbackState.songName, playbackState.songAuthor)
-            }
+        if (this.lyricsFetcher.lastFetchedFor !== (playbackState.songName + playbackState.songAuthor)) {
+             playbackState.lyrics = await this.lyricsFetcher.fetchLyrics(playbackState.songName, playbackState.songAuthor)
         }
     }
 }

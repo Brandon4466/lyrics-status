@@ -44,11 +44,9 @@ function init() {
     const playbackState = new PlaybackState_1.PlaybackState();
     const playbackStateUpdater = new PlaybackStateUpdater_1.PlaybackStateUpdater(playbackState, lyricsFetcher);
     const statusChanger = new StatusChanger_1.StatusChanger(playbackState);
-    setInterval(() => {
-        playbackStateUpdater.update();
-        //console.log(playbackState)
-        //console.log(statusChanger, playbackStateUpdater, SpotifyAccessToken)
-    }, 5000);
+    // setInterval(() => {
+    //     playbackStateUpdater.updateFromExternal({}) // No-op, just to keep the object alive if needed, or we can just remove this interval entirely.
+    // }, 5000)
     let now = Date.now();
     setInterval(() => {
         statusChanger.changeStatus();
@@ -65,7 +63,7 @@ function init() {
     `);
         now = Date.now();
     }, 1000 / 60);
-    (0, Server_1.startServer)();
+    (0, Server_1.startServer)(playbackStateUpdater);
 }
 process.on("uncaughtException", (e) => {
     Debug_1.Debug.write(e.stack + "\n" + e.cause);
